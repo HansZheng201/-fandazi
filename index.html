@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>饭搭子</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #faf7f2;
+    --card:     #ffffff;
+    --amber:    #c8702a;
+    --amber-lt: #fdf0e0;
+    --text:     #1a1208;
+    --text2:    #7a6a52;
+    --text3:    #b0a090;
+    --border:   #e8ddd0;
+    --red:      #c0392b;
+    --green:    #2d7a4f;
+    --nav-h:    64px;
+    --safe-b:   env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 15px;
+  }
+
+  /* ── APP SHELL ── */
+  #app {
+    display: flex; flex-direction: column;
+    height: 100%; height: 100dvh;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    flex-shrink: 0;
+    padding: 12px 20px 10px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    background: rgba(250,247,242,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar-logo {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 22px; font-weight: 700; color: var(--amber);
+  }
+  .topbar-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* ── SCROLL BODY ── */
+  #scroll-body {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--nav-h) + var(--safe-b) + 16px);
+  }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    flex-shrink: 0;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(var(--nav-h) + var(--safe-b));
+    padding-bottom: var(--safe-b);
+    background: rgba(250,247,242,0.97);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex; z-index: 100;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px; cursor: pointer; border: none; background: none;
+    color: var(--text3); font-size: 10px; font-family: 'Noto Sans SC', sans-serif;
+    transition: color 0.15s; padding: 0;
+    position: relative;
+  }
+  .nav-item.active { color: var(--amber); }
+  .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-badge {
+    position: absolute; top: 8px; right: calc(50% - 18px);
+    background: var(--red); color: white;
+    border-radius: 10px; padding: 1px 5px;
+    font-size: 10px; font-weight: 600; line-height: 1.4;
+  }
+
+  /* ── HOME ── */
+  .home-hero {
+    min-height: 50vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 48px 24px 32px;
+  }
+  .home-tag {
+    font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 16px; font-weight: 500;
+  }
+  .home-title {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 64px; font-weight: 700; line-height: 1;
+    color: var(--text); margin-bottom: 6px;
+  }
+  .home-en {
+    font-size: 14px; color: var(--text3);
+    font-style: italic; margin-bottom: 20px;
+  }
+  .home-desc {
+    font-size: 14px; color: var(--text2);
+    line-height: 1.9; margin-bottom: 32px;
+  }
+  .btn-full {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none;
+    background: var(--amber); color: white;
+    font-size: 16px; font-weight: 500; cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    box-shadow: 0 4px 20px rgba(200,112,42,0.3);
+    transition: opacity 0.15s;
+  }
+  .btn-full:active { opacity: 0.85; }
+  .btn-full-outline {
+    width: 100%; padding: 16px;
+    border-radius: 14px;
+    background: transparent; color: var(--amber);
+    font-size: 16px; font-weight: 500; cursor: pointer;
+    border: 1.5px solid var(--amber);
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: opacity 0.15s; margin-top: 10px;
+  }
+  .btn-full-outline:active { opacity: 0.7; }
+
+  .home-stats {
+    display: flex; gap: 0;
+    margin: 0 20px;
+    background: white; border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .stat-item {
+    flex: 1; padding: 18px 12px; text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num { font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; color: var(--amber); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ── BROWSE ── */
+  .browse-top { padding: 20px 20px 12px; }
+  .browse-top h2 { font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; }
+  .browse-top p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .filter-scroll {
+    display: flex; gap: 8px;
+    padding: 0 20px 16px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; border: 1.5px solid var(--border);
+    background: white; cursor: pointer; color: var(--text2);
+    font-family: 'Noto Sans SC', sans-serif; white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .chip.active { border-color: var(--amber); color: var(--amber); background: var(--amber-lt); }
+
+  .profiles-list { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .profile-card {
+    background: white; border-radius: 18px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(100,60,10,0.06);
+    transition: transform 0.15s;
+  }
+  .profile-card:active { transform: scale(0.99); }
+
+  .card-top {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 16px 12px;
+  }
+  .card-emoji {
+    width: 60px; height: 60px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; flex-shrink: 0;
+  }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-family: 'Noto Serif SC', serif; font-size: 17px; font-weight: 600; }
+  .card-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .card-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .badge {
+    padding: 3px 9px; border-radius: 8px;
+    background: var(--amber-lt); color: var(--amber);
+    font-size: 11px; font-weight: 500;
+  }
+  .badge-campus {
+    background: #e8f0fe; color: #3d5afe;
+  }
+  .badge-meal {
+    background: #e8f5e9; color: #2e7d32;
+  }
+
+  .card-bio {
+    font-size: 13px; color: var(--text2); line-height: 1.7;
+    padding: 0 16px 14px;
+  }
+
+  .card-actions {
+    display: flex; gap: 10px;
+    padding: 0 16px 16px;
+  }
+  .btn-invite {
+    flex: 1; padding: 13px; border-radius: 12px;
+    background: var(--amber); color: white;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    border: none; font-family: 'Noto Sans SC', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .btn-invite:active { opacity: 0.8; }
+  .btn-skip {
+    padding: 13px 18px; border-radius: 12px;
+    background: var(--bg); color: var(--text2);
+    font-size: 14px; cursor: pointer;
+    border: 1.5px solid var(--border);
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* ── REQUESTS ── */
+  .page-header { padding: 20px 20px 16px; }
+  .page-header h2 { font-family: 'Noto Serif SC', serif; font-size: 24px; font-weight: 700; }
+  .page-header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .req-list { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .req-card {
+    background: white; border-radius: 18px;
+    border: 1px solid var(--border);
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(100,60,10,0.06);
+  }
+  .req-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .req-avatar { font-size: 36px; }
+  .req-name { font-weight: 600; font-size: 16px; }
+  .req-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .req-detail-row {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .detail-chip {
+    padding: 4px 10px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border);
+    font-size: 12px; color: var(--text2);
+  }
+  .req-msg {
+    padding: 10px 12px; border-radius: 10px;
+    background: var(--amber-lt); border-left: 3px solid #f0c080;
+    font-size: 13px; color: var(--text); margin-bottom: 12px;
+    line-height: 1.6;
+  }
+  .req-btns { display: flex; gap: 8px; }
+  .btn-accept {
+    flex: 1; padding: 12px; border-radius: 10px;
+    background: var(--green); color: white;
+    font-size: 14px; border: none; cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .btn-decline {
+    flex: 1; padding: 12px; border-radius: 10px;
+    background: white; color: var(--red);
+    font-size: 14px; border: 1.5px solid var(--red); cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .req-status-pill {
+    display: inline-block; padding: 8px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 500;
+  }
+  .req-status-pill.accepted { background: #e8f5ee; color: var(--green); }
+  .req-status-pill.declined { background: #fef0ee; color: var(--red); }
+
+  /* ── PROFILE FORM ── */
+  .profile-form { padding: 0 20px 20px; }
+
+  .form-section { margin-bottom: 24px; }
+  .form-section-title {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .form-field { margin-bottom: 14px; }
+  .field-label {
+    display: block; font-size: 13px; color: var(--text2);
+    margin-bottom: 6px; font-weight: 500;
+  }
+  .field-input, .field-select, .field-textarea {
+    width: 100%; padding: 13px 14px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 15px; color: var(--text); outline: none;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: border-color 0.2s; appearance: none;
+  }
+  .field-input:focus, .field-select:focus, .field-textarea:focus {
+    border-color: var(--amber);
+  }
+  .field-textarea { resize: none; height: 90px; }
+
+  .avatar-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .av-opt {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 2.5px solid var(--border); background: var(--bg);
+    font-size: 26px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .av-opt.selected { border-color: var(--amber); background: var(--amber-lt); }
+
+  .slot-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .slot-btn {
+    padding: 9px 14px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 13px; cursor: pointer; color: var(--text2);
+    font-family: 'Noto Sans SC', sans-serif; transition: all 0.15s;
+  }
+  .slot-btn.on { border-color: var(--amber); background: var(--amber-lt); color: var(--amber); font-weight: 500; }
+
+  /* ── MODAL (sheet) ── */
+  .sheet-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(26,18,8,0.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .sheet-overlay.open { opacity: 1; pointer-events: all; }
+
+  .sheet {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 201;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: calc(16px + var(--safe-b));
+    max-height: 92vh;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+  }
+  .sheet.open { transform: translateY(0); }
+
+  .sheet-handle {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 12px auto 0;
+  }
+  .sheet-header { padding: 16px 20px 4px; }
+  .sheet-title { font-family: 'Noto Serif SC', serif; font-size: 20px; font-weight: 700; }
+  .sheet-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+  .sheet-target {
+    display: flex; align-items: center; gap: 12px;
+    margin: 16px 20px 0; padding: 14px;
+    background: var(--amber-lt); border-radius: 14px;
+  }
+  .sheet-target-av { font-size: 32px; }
+  .sheet-target-name { font-weight: 600; font-size: 15px; }
+  .sheet-target-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .cross-warn {
+    display: none; margin: 12px 20px 0; padding: 10px 14px;
+    background: #fff8e1; border: 1.5px solid #ffe082;
+    border-radius: 10px; font-size: 13px; color: #8a6c00;
+  }
+  .cross-warn.show { display: block; }
+
+  .sheet-body { padding: 16px 20px 0; }
+  .sheet-field { margin-bottom: 14px; }
+  .sheet-label {
+    display: block; font-size: 12px; color: var(--text3);
+    margin-bottom: 6px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .sheet-select, .sheet-input, .sheet-textarea {
+    width: 100%; padding: 13px 14px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--bg);
+    font-size: 15px; color: var(--text); outline: none;
+    font-family: 'Noto Sans SC', sans-serif; transition: border-color 0.2s;
+    appearance: none;
+  }
+  .sheet-select:focus, .sheet-input:focus, .sheet-textarea:focus { border-color: var(--amber); }
+  .sheet-textarea { resize: none; height: 80px; }
+
+  .campus-btns { display: flex; gap: 8px; }
+  .campus-btn {
+    flex: 1; padding: 12px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 14px; cursor: pointer; color: var(--text2);
+    font-family: 'Noto Sans SC', sans-serif; text-align: center;
+    transition: all 0.15s;
+  }
+  .campus-btn.on { border-color: var(--amber); background: var(--amber-lt); color: var(--amber); font-weight: 500; }
+
+  .sheet-footer { display: flex; gap: 10px; padding: 16px 20px 0; }
+  .btn-sheet-cancel {
+    flex: 1; padding: 15px; border-radius: 14px;
+    border: 1.5px solid var(--border); background: white;
+    font-size: 15px; cursor: pointer; color: var(--text2);
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+  .btn-sheet-send {
+    flex: 2; padding: 15px; border-radius: 14px;
+    background: var(--amber); color: white;
+    font-size: 15px; font-weight: 500; cursor: pointer;
+    border: none; font-family: 'Noto Sans SC', sans-serif;
+    box-shadow: 0 4px 16px rgba(200,112,42,0.3);
+    transition: opacity 0.15s;
+  }
+  .btn-sheet-send:active { opacity: 0.85; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+    left: 16px; right: 16px; z-index: 300;
+    background: #1a1208; color: white;
+    padding: 14px 20px; border-radius: 14px;
+    font-size: 14px; text-align: center;
+    transform: translateY(20px); opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── EMPTY ── */
+  .empty {
+    text-align: center; padding: 60px 24px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 10px; }
+  .empty p { font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-logo">饭搭子</div>
+      <div class="topbar-sub">哈工大 · 校园约饭</div>
+    </div>
+  </div>
+
+  <!-- SCROLL BODY -->
+  <div id="scroll-body">
+
+    <!-- HOME -->
+    <div id="view-home" class="view active">
+      <div class="home-hero">
+        <div class="home-tag">HIT Campus · 哈工大</div>
+        <div class="home-title">饭搭子</div>
+        <div class="home-en">find someone to eat with</div>
+        <div class="home-desc">
+          不想一个人对着手机吃饭？<br>
+          找个有意思的人，约一顿饭，<br>认识一个新朋友。
+        </div>
+        <div style="width:100%">
+          <button class="btn-full" onclick="showView('browse')">找搭子 →</button>
+          <button class="btn-full-outline" onclick="showView('profile')">完善我的资料</button>
+        </div>
+      </div>
+      <div class="home-stats">
+        <div class="stat-item">
+          <div class="stat-num">86</div>
+          <div class="stat-label">在线用户</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">34</div>
+          <div class="stat-label">今日约饭</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">一校区</div>
+          <div class="stat-label">最活跃</div>
+        </div>
+      </div>
+      <div style="height:24px"></div>
+    </div>
+
+    <!-- BROWSE -->
+    <div id="view-browse" class="view">
+      <div class="browse-top">
+        <h2>找饭搭子</h2>
+        <p>发现有趣的人，约一顿饭</p>
+      </div>
+      <div class="filter-scroll">
+        <button class="chip active" onclick="filterCards(this,'all')">全部</button>
+        <button class="chip" onclick="filterCards(this,'c1')">🏫 一校区</button>
+        <button class="chip" onclick="filterCards(this,'c2')">🏫 二校区</button>
+        <button class="chip" onclick="filterCards(this,'lunch')">🌤️ 午饭</button>
+        <button class="chip" onclick="filterCards(this,'dinner')">🌙 晚饭</button>
+        <button class="chip" onclick="filterCards(this,'g1')">大一</button>
+        <button class="chip" onclick="filterCards(this,'g2')">大二</button>
+        <button class="chip" onclick="filterCards(this,'g3')">大三+</button>
+        <button class="chip" onclick="filterCards(this,'cs')">计算机</button>
+        <button class="chip" onclick="filterCards(this,'phys')">物理</button>
+      </div>
+      <div class="profiles-list" id="profiles-grid"></div>
+      <div style="height:8px"></div>
+    </div>
+
+    <!-- REQUESTS -->
+    <div id="view-requests" class="view">
+      <div class="page-header">
+        <h2>我的邀请</h2>
+        <p>收到的约饭请求</p>
+      </div>
+      <div class="req-list" id="requests-container"></div>
+      <div style="height:8px"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="view-profile" class="view">
+      <div class="page-header">
+        <h2>我的资料</h2>
+        <p>真实资料让别人更愿意约你 🍽️</p>
+      </div>
+      <div class="profile-form">
+
+        <div class="form-section">
+          <div class="form-section-title">选个头像</div>
+          <div class="avatar-row">
+            <div class="av-opt selected" onclick="selectAvatar(this)">🐼</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🦊</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🐨</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🐯</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🦁</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🐸</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🐙</div>
+            <div class="av-opt" onclick="selectAvatar(this)">🦋</div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">基本信息</div>
+          <div class="form-field">
+            <label class="field-label">昵称</label>
+            <input class="field-input" placeholder="你想让别人怎么叫你？" id="p-name">
+          </div>
+          <div class="form-field">
+            <label class="field-label">年级</label>
+            <select class="field-select" id="p-grade">
+              <option value="">选择年级</option>
+              <option value="大一">大一</option>
+              <option value="大二">大二</option>
+              <option value="大三">大三</option>
+              <option value="大四">大四</option>
+              <option value="研究生">研究生</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">专业</label>
+            <input class="field-input" placeholder="例：物理学院" id="p-major">
+          </div>
+          <div class="form-field">
+            <label class="field-label">所在校区</label>
+            <select class="field-select" id="p-campus">
+              <option value="">选择校区</option>
+              <option value="c1">一校区（本部）</option>
+              <option value="c2">二校区（新校区）</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="field-label">一句话介绍</label>
+            <textarea class="field-textarea" placeholder="聊聊你是什么样的人…" id="p-bio"></textarea>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">可以约饭的时间</div>
+          <div class="slot-row">
+            <button class="slot-btn" onclick="toggleSlot(this)">周一午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周二午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周三午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周四午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周五午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周末午饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">工作日晚饭</button>
+            <button class="slot-btn" onclick="toggleSlot(this)">周末晚饭</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">🔐 身份验证</div>
+          <div class="form-field">
+            <label class="field-label">学号</label>
+            <input class="field-input" placeholder="仅用于验证，不对外展示" id="p-sid" inputmode="numeric">
+          </div>
+        </div>
+
+        <button class="btn-full" onclick="saveProfile()">保存资料 ✓</button>
+      </div>
+    </div>
+
+  </div><!-- end scroll-body -->
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showView('home')">
+      <span class="nav-icon">🏠</span>
+      <span>首页</span>
+    </button>
+    <button class="nav-item" onclick="showView('browse')">
+      <span class="nav-icon">🔍</span>
+      <span>找搭子</span>
+    </button>
+    <button class="nav-item" onclick="showView('requests')">
+      <span class="nav-icon">💌</span>
+      <span>邀请</span>
+      <span class="nav-badge" id="req-badge">2</span>
+    </button>
+    <button class="nav-item" onclick="showView('profile')">
+      <span class="nav-icon">👤</span>
+      <span>我的</span>
+    </button>
+  </nav>
+
+</div><!-- end app -->
+
+<!-- INVITE SHEET -->
+<div class="sheet-overlay" id="sheet-overlay"></div>
+<div class="sheet" id="invite-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">发送饭局邀请</div>
+    <div class="sheet-sub">填写约饭信息，等待对方回复</div>
+  </div>
+  <div class="sheet-target">
+    <div class="sheet-target-av" id="modal-avatar">🦊</div>
+    <div>
+      <div class="sheet-target-name" id="modal-name">—</div>
+      <div class="sheet-target-meta" id="modal-meta">—</div>
+    </div>
+  </div>
+  <div class="cross-warn" id="cross-warn">⚠️ 对方在不同校区，请确认都方便过来</div>
+  <div class="sheet-body">
+    <div class="sheet-field">
+      <label class="sheet-label">约饭类型</label>
+      <select class="sheet-select" id="m-type">
+        <option>🌤️ 午饭</option>
+        <option>🌙 晚饭</option>
+        <option>☕ 下午茶</option>
+      </select>
+    </div>
+    <div class="sheet-field">
+      <label class="sheet-label">建议时间</label>
+      <input class="sheet-input" type="date" id="m-date">
+    </div>
+    <div class="sheet-field">
+      <label class="sheet-label">约在哪个校区</label>
+      <div class="campus-btns">
+        <button class="campus-btn on" onclick="selectCampus(this)" data-val="c1">一校区</button>
+        <button class="campus-btn" onclick="selectCampus(this)" data-val="c2">二校区</button>
+      </div>
+    </div>
+    <div class="sheet-field">
+      <label class="sheet-label">建议食堂</label>
+      <select class="sheet-select" id="m-place">
+        <option>一食堂</option>
+        <option>二食堂</option>
+        <option>三食堂</option>
+        <option>校外（商量后确定）</option>
+      </select>
+    </div>
+    <div class="sheet-field">
+      <label class="sheet-label">留言</label>
+      <textarea class="sheet-textarea" id="m-msg" placeholder="自我介绍一下，或者说说为什么想约TA…"></textarea>
+    </div>
+  </div>
+  <div class="sheet-footer">
+    <button class="btn-sheet-cancel" onclick="closeSheet()">取消</button>
+    <button class="btn-sheet-send" onclick="sendInvite()">发送邀请 🍽️</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MY_CAMPUS = 'c1';
+
+const profiles = [
+  { id:1, avatar:'🦊', name:'林晚晴', grade:'大二', major:'计算机学院', campus:'c1', bio:'喜欢聊代码和哲学，最近在看《人类简史》。吃饭的时候希望能有真正的对话而不是各自刷手机。', tags:['CS','读书','电影'], meal:'午饭', color:'#fff3e0' },
+  { id:2, avatar:'🐨', name:'赵远航', grade:'大一', major:'物理学院', campus:'c1', bio:'物理系卷王但其实很好聊，弹钢琴、骑行、偶尔写诗。想认识不同专业的朋友。', tags:['物理','钢琴','骑行'], meal:'晚饭', color:'#e8f5e9' },
+  { id:3, avatar:'🌸', name:'陈思羽', grade:'大三', major:'建筑学院', campus:'c2', bio:'画图熬夜选手，但白天还是要好好吃饭。对城市空间、当代艺术感兴趣，话很多。', tags:['建筑','艺术','咖啡'], meal:'午饭', color:'#fce4ec' },
+  { id:4, avatar:'🐯', name:'周子昂', grade:'大二', major:'机械工程', campus:'c2', bio:'喜欢拆东西也喜欢造东西。最近在做一个小机器人项目，很想找人一起头脑风暴。', tags:['机械','DIY','科幻'], meal:'晚饭', color:'#e3f2fd' },
+  { id:5, avatar:'🦋', name:'苏小鱼', grade:'大一', major:'数学学院', campus:'c1', bio:'数学系但超爱文学，王朔铁杆粉丝。吃饭不聊无聊的事，想认识有意思的人。', tags:['数学','文学','王朔'], meal:'午饭', color:'#f3e5f5' },
+  { id:6, avatar:'🐸', name:'何明哲', grade:'大三', major:'经济管理', campus:'c2', bio:'在做一个校园小项目，找志同道合的人。吃饭聊创业、聊人生，不卷绩点那种。', tags:['创业','经济','篮球'], meal:'晚饭', color:'#e0f7fa' },
+];
+
+let incomingRequests = [
+  { id:101, fromAvatar:'🐼', fromName:'刘一鸣', fromMeta:'大一 · 航天学院 · 一校区', type:'午饭', date:'明天', place:'一食堂', msg:'看了你的资料感觉很有意思！我是航天的，也喜欢聊物理，能一起吃个饭聊聊吗？', status:'pending' },
+  { id:102, fromAvatar:'🌊', fromName:'张雨欣', fromMeta:'大二 · 外国语学院 · 一校区', type:'下午茶', date:'本周六', place:'学生活动中心餐厅', msg:'你好！我在学俄语，听说你们物理的也有俄语课？想聊聊学习经验～', status:'pending' },
+];
+
+let currentTarget = null;
+
+// ── VIEWS ──
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  const idx = {home:0, browse:1, requests:2, profile:3};
+  document.querySelectorAll('.nav-item')[idx[v]].classList.add('active');
+  document.getElementById('scroll-body').scrollTop = 0;
+  if (v === 'browse') renderProfiles('all');
+  if (v === 'requests') renderRequests();
+}
+
+// ── PROFILES ──
+function renderProfiles(filter) {
+  const grid = document.getElementById('profiles-grid');
+  const f = profiles.filter(p => {
+    if (filter === 'all') return true;
+    if (filter === 'c1') return p.campus === 'c1';
+    if (filter === 'c2') return p.campus === 'c2';
+    if (filter === 'lunch') return p.meal === '午饭';
+    if (filter === 'dinner') return p.meal === '晚饭';
+    if (filter === 'g1') return p.grade === '大一';
+    if (filter === 'g2') return p.grade === '大二';
+    if (filter === 'g3') return ['大三','大四','研究生'].includes(p.grade);
+    if (filter === 'cs') return p.tags.includes('CS');
+    if (filter === 'phys') return p.tags.includes('物理');
+    return true;
+  });
+  if (f.length === 0) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">🍽️</div><p>暂无符合条件的搭子，换个筛选试试</p></div>';
+    return;
+  }
+  grid.innerHTML = f.map(p => `
+    <div class="profile-card">
+      <div class="card-top">
+        <div class="card-emoji" style="background:${p.color}">${p.avatar}</div>
+        <div class="card-info">
+          <div class="card-name">${p.name}</div>
+          <div class="card-meta">${p.grade} · ${p.major}</div>
+          <div class="card-badges">
+            <span class="badge badge-campus">${p.campus === 'c1' ? '一校区' : '二校区'}</span>
+            <span class="badge badge-meal">${p.meal}</span>
+            ${p.tags.slice(0,2).map(t => `<span class="badge">${t}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card-bio">${p.bio}</div>
+      <div class="card-actions">
+        <button class="btn-invite" onclick="openSheet(${p.id})">约饭 🍽️</button>
+        <button class="btn-skip">跳过</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterCards(el, f) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderProfiles(f);
+}
+
+// ── SHEET ──
+function openSheet(id) {
+  const p = profiles.find(x => x.id === id);
+  if (!p) return;
+  currentTarget = p;
+
+  document.getElementById('modal-avatar').textContent = p.avatar;
+  document.getElementById('modal-name').textContent = p.name;
+  document.getElementById('modal-meta').textContent = p.grade + ' · ' + p.major + ' · ' + (p.campus === 'c1' ? '一校区' : '二校区');
+
+  const warn = document.getElementById('cross-warn');
+  p.campus !== MY_CAMPUS ? warn.classList.add('show') : warn.classList.remove('show');
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById('m-date').value = tomorrow.toISOString().split('T')[0];
+  document.getElementById('m-date').min = new Date().toISOString().split('T')[0];
+  document.getElementById('m-msg').value = '';
+
+  // reset campus to c1
+  document.querySelectorAll('.campus-btn').forEach(b => b.classList.remove('on'));
+  document.querySelector('.campus-btn[data-val="c1"]').classList.add('on');
+  document.getElementById('m-place').innerHTML = '<option>一食堂</option><option>二食堂</option><option>三食堂</option><option>校外（商量后确定）</option>';
+
+  document.getElementById('sheet-overlay').classList.add('open');
+  document.getElementById('invite-sheet').classList.add('open');
+}
+
+function closeSheet() {
+  document.getElementById('sheet-overlay').classList.remove('open');
+  document.getElementById('invite-sheet').classList.remove('open');
+}
+
+document.getElementById('sheet-overlay').addEventListener('click', closeSheet);
+
+function selectCampus(el) {
+  document.querySelectorAll('.campus-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  const v = el.getAttribute('data-val');
+  const place = document.getElementById('m-place');
+  place.innerHTML = v === 'c1'
+    ? '<option>一食堂</option><option>二食堂</option><option>三食堂</option><option>校外（商量后确定）</option>'
+    : '<option>学生活动中心餐厅</option><option>二校区食堂</option><option>校外（商量后确定）</option>';
+}
+
+function sendInvite() {
+  if (!currentTarget) return;
+  const date = document.getElementById('m-date').value;
+  if (!date) { showToast('请选择约饭日期 📅'); return; }
+  closeSheet();
+  showToast('邀请已发送给 ' + currentTarget.name + ' 🎉');
+}
+
+// ── REQUESTS ──
+function renderRequests() {
+  const c = document.getElementById('requests-container');
+  const pending = incomingRequests.filter(r => r.status === 'pending').length;
+  const badge = document.getElementById('req-badge');
+  badge.textContent = pending;
+  badge.style.display = pending > 0 ? 'block' : 'none';
+
+  if (incomingRequests.length === 0) {
+    c.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>还没有收到约饭邀请</p></div>';
+    return;
+  }
+  c.innerHTML = incomingRequests.map(r => `
+    <div class="req-card" id="req-${r.id}">
+      <div class="req-top">
+        <div class="req-avatar">${r.fromAvatar}</div>
+        <div>
+          <div class="req-name">${r.fromName}</div>
+          <div class="req-meta">${r.fromMeta}</div>
+        </div>
+      </div>
+      <div class="req-detail-row">
+        <span class="detail-chip">${r.type}</span>
+        <span class="detail-chip">📅 ${r.date}</span>
+        <span class="detail-chip">📍 ${r.place}</span>
+      </div>
+      ${r.msg ? `<div class="req-msg">"${r.msg}"</div>` : ''}
+      <div class="req-btns">
+        ${r.status === 'pending'
+          ? `<button class="btn-accept" onclick="respondReq(${r.id},'accepted')">接受 ✓</button>
+             <button class="btn-decline" onclick="respondReq(${r.id},'declined')">拒绝</button>`
+          : `<span class="req-status-pill ${r.status}">${r.status === 'accepted' ? '✓ 已接受' : '✕ 已拒绝'}</span>`
+        }
+      </div>
+    </div>
+  `).join('');
+}
+
+function respondReq(id, status) {
+  const r = incomingRequests.find(x => x.id === id);
+  if (!r) return;
+  r.status = status;
+  renderRequests();
+  showToast(status === 'accepted' ? '已接受邀请，吃个好饭！🍜' : '已拒绝邀请');
+}
+
+// ── PROFILE ──
+function selectAvatar(el) {
+  document.querySelectorAll('.av-opt').forEach(a => a.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function toggleSlot(el) { el.classList.toggle('on'); }
+function saveProfile() {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) { showToast('请输入昵称 😊'); return; }
+  showToast('资料已保存，' + name + ' 去找搭子吧！🎉');
+  setTimeout(() => showView('browse'), 1200);
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ── INIT ──
+renderProfiles('all');
+renderRequests();
+</script>
+</body>
+</html>
